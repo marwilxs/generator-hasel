@@ -182,14 +182,17 @@ function losowe(o,sp){
   return{t,bity:o.len*Math.log2(all.length)+Math.log2(p)};
 }
 
-/* Sekcja = litery + dopisane na końcu cyfry i znaki specjalne */
+/* Sekcja = litery + dopisane na końcu cyfry i znaki specjalne.
+   Układ (gdzie cyfry, jak długie słowa) wynika wprost z ustawień, losowana jest tylko treść,
+   więc przy tych samych ustawieniach każde hasło ma dokładnie tę samą siłę. */
 function zLiter(o,sp,dl){
   const min=o.tryb==="slowa"?3:2, wolne=dl.map(d=>d-min), extra=dl.map(()=>[]);
   let bity=0;
   const dodaj=(ile,zb)=>{for(let i=0;i<ile;i++){
-    const m=dl.map((_,k)=>k).filter(k=>extra[k].length<wolne[k]);
-    if(!m.length)return;
-    extra[pick(m)].push(pick(zb));bity+=Math.log2(zb.length)}};
+    let k=-1; // sekcja, w której zostało najwięcej liter
+    dl.forEach((d,j)=>{if(extra[j].length<wolne[j]&&(k<0||d-extra[j].length>dl[k]-extra[k].length))k=j});
+    if(k<0)return;
+    extra[k].push(pick(zb));bity+=Math.log2(zb.length)}};
   if(o.spec)dodaj(1,sp);
   if(o.cyfry)dodaj(1,CY(o));
   if(o.cyfry)dodaj(Math.max(1,Math.round(o.len/10)),CY(o));
@@ -207,11 +210,8 @@ const CY=o=>[...(o.tryb==="latwe"?"23456789":"0123456789")];
 const wielkosc=(o,w)=>o.duze?(o.male?w[0].toUpperCase()+w.slice(1):w.toUpperCase()):w;
 function slowa(o,n){
   const p=pule(o.jezyk);let s="",bity=0;
-  while(n>0){
-    let k;
-    if(n<=10)k=n;else{const m=[];for(let i=4;i<=9;i++)if(n-i>=3)m.push(i);k=pick(m)}
-    s+=wielkosc(o,pick(p[k]));bity+=Math.log2(p[k].length);n-=k;
-  }
+  // do 8 liter jedno słowo, dłuższe odcinki dzielone na słowa po ok. 6 liter
+  for(const k of dlugosci(n,n<=8?1:Math.round(n/6))){s+=wielkosc(o,pick(p[k]));bity+=Math.log2(p[k].length)}
   return{s,bity};
 }
 function sylaby(o,n){
