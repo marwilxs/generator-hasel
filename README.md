@@ -22,3 +22,7 @@ Otwórz `index.html`. Plik `slowa.js` musi leżeć w tym samym folderze.
 
 - łacina: [WORDS](https://github.com/mk270/whitakers-words), William Whitaker, dowolne użycie
 - pozostałe języki: listy częstości [wordfreq](https://github.com/rspeer/wordfreq) (Robyn Speer), CC BY-SA 4.0, przefiltrowane słownikami Hunspell i pozbawione znaków diakrytycznych; `slowa.js` jest w tej części udostępniany na tej samej licencji
+
+## Czcionka
+
+Hasło wyświetla wbudowany [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL OFL 1.1, `CZCIONKA-LICENCJA.txt`), w którym I, l, 1 oraz O, 0 wyraźnie się różnią.
