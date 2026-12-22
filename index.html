@@ -33,6 +33,11 @@ h1{font-size:1.35rem;margin:0 0 16px}
 .czas small{display:block;color:var(--mute);font-size:.85rem}
 .btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 button{font:inherit;font-weight:600;min-height:46px;padding:0 20px;border-radius:9px;border:1px solid var(--acc);cursor:pointer;flex:1 1 150px;background:transparent;color:var(--acc)}
+.cel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.cel button{padding:10px 6px;min-height:64px;line-height:1.25;background:var(--card);color:var(--ink);border-color:var(--line)}
+.cel small{display:block;font-weight:400;font-size:.85rem;color:var(--mute);margin-top:2px}
+.cel button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.cel button[aria-pressed=true] small{color:inherit}
 button.main{background:var(--acc);color:var(--on)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -61,13 +66,18 @@ label.c input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin:0}
 .hint{font-size:.88rem;color:var(--mute);margin:8px 0 0}
 .err{font-family:system-ui,"Segoe UI",sans-serif;color:var(--bad);font-weight:600}
 [hidden]{display:none!important}
-@media(max-width:440px){.seg span{font-size:.9rem}#wynik{font-size:1.4rem}}
+@media(max-width:440px){.cel{gap:6px}.cel button{font-size:.88rem;padding:8px 3px}.cel small{font-size:.78rem}.seg span{font-size:.9rem}#wynik{font-size:1.4rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <h1>Generator haseł</h1>
+<div class="cel" id="cel" role="group" aria-label="Do czego posłuży hasło">
+  <button type="button" data-cel="wklej">Do wklejenia<small>losowe znaki</small></button>
+  <button type="button" data-cel="przepisz">Do przepisania<small>czytelne sylaby</small></button>
+  <button type="button" data-cel="pamiec">Do zapamiętania<small>znane słowa</small></button>
+</div>
 
 <section class="card" aria-label="Wygenerowane hasło">
   <div id="wynik" aria-live="polite"></div>
@@ -147,6 +157,10 @@ label.c input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin:0}
 "use strict";
 const $=id=>document.getElementById(id), KEY="generator-hasel";
 const DEF={len:20,tryb:"losowe",jezyk:"la",male:true,duze:true,cyfry:true,spec:true,zestaw:"!@#$%^&*()-_=+[]{};:,.?",sekcje:false,ile:4,sep:"-"};
+const CEL={ // gotowe ustawienia; język, separator i zestaw znaków specjalnych zostają wybrane przez użytkownika
+ wklej:{tryb:"losowe",len:20,male:true,duze:true,cyfry:true,spec:true,sekcje:false},
+ przepisz:{tryb:"latwe",len:24,male:true,duze:true,cyfry:true,spec:false,sekcje:true,ile:4},
+ pamiec:{tryb:"slowa",len:47,male:true,duze:true,cyfry:true,spec:false,sekcje:true,ile:4}};
 const OPIS={
  losowe:"Każdy znak losowany niezależnie. Najmocniejszy wariant przy tej samej długości.",
  latwe:"Sylaby, które da się przeczytać i podyktować, bez mylących się znaków (0/O, 1/l/I).",
@@ -279,6 +293,7 @@ function pokaz(){
   if(document.activeElement!==$("ile"))$("ile").value=S.ile;
   $("lenR").value=S.len;
   document.querySelector(`[name=tryb][value=${S.tryb}]`).checked=true;
+  for(const b of $("cel").children)b.setAttribute("aria-pressed",Object.entries(CEL[b.dataset.cel]).every(([k,v])=>S[k]===v));
   $("opis").textContent=OPIS[S.tryb];
   $("jezykBox").hidden=S.tryb!=="slowa";$("zestawBox").hidden=!S.spec;$("sekcjeBox").hidden=!S.sekcje;
   if(S.sekcje)$("podzial").textContent=`Podział ${S.len} znaków: ${dlugosci(S.len,S.ile).join(" + ")}. Separatory są doliczane osobno.`;
@@ -296,6 +311,7 @@ $("f").addEventListener("input",e=>{
 });
 for(const k of["len","ile"])$(k).addEventListener("blur",()=>setTimeout(pokaz));
 $("nowe").onclick=rysuj;
+$("cel").onclick=e=>{const b=e.target.closest("button");if(b){Object.assign(S,CEL[b.dataset.cel]);zmiana()}};
 $("kopiuj").onclick=async()=>{
   let ok=true;
   try{await navigator.clipboard.writeText(haslo)}catch(e){getSelection().selectAllChildren($("wynik"));ok=document.execCommand("copy")}

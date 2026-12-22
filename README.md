@@ -4,6 +4,7 @@ Strona działająca w całości w przeglądarce: hasła losuje `crypto.getRandom
 
 ## Możliwości
 
+- trzy gotowe ustawienia: do wklejenia (20 losowych znaków), do przepisania (sylaby, 24 znaki w 4 sekcjach), do zapamiętania (znane słowa, 47 znaków w 4 sekcjach); każde można potem zmienić
 - długość od 4 do 128 znaków; małe i duże litery, cyfry, znaki specjalne (zestaw do edycji)
 - podział na 2–16 sekcji wybranym separatorem; separatory są doliczane do podanej liczby znaków
 - trzy rodzaje: losowe, łatwe do odczytania (sylaby bez mylących się znaków), znane słowa
