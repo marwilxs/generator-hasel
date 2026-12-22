@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Generator haseł</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f4c5c'/%3E%3Cpath d='M7 16h4M14 16h4M21 16h4' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;
+ --bg:#eef2f3;--card:#fff;--ink:#14262c;--mute:#566a71;--line:#cdd8db;--acc:#0f5a6d;--on:#fff;--soft:#e0ebee;
+ --dig:#a8480b;--spec:#8a2476;--sep:#7b8d93;--bad:#b3261e;--mid:#9a6400;--good:#19734a}
+@media(prefers-color-scheme:dark){:root{
+ --bg:#0e181c;--card:#17252a;--ink:#e5eef0;--mute:#9db0b6;--line:#33474e;--acc:#6cc3d8;--on:#08222a;--soft:#223740;
+ --dig:#ffae70;--spec:#f09be0;--sep:#8399a0;--bad:#ff8a80;--mid:#f0bd59;--good:#6fd3a0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.35rem;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+#wynik{font:600 1.65rem/1.4 ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;overflow-wrap:anywhere;min-height:2.8em;user-select:all;-webkit-user-select:all}
+.d{color:var(--dig)}.s{color:var(--spec)}.p{color:var(--sep)}
+.meter{height:6px;border-radius:3px;background:var(--soft);margin:14px 0 6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .2s}
+.info{font-size:.9rem;color:var(--mute);margin:0}
+.info b{color:var(--ink)}
+.btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;min-height:46px;padding:0 20px;border-radius:9px;border:1px solid var(--acc);cursor:pointer;flex:1 1 150px;background:transparent;color:var(--acc)}
+button.main{background:var(--acc);color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+fieldset{border:0;padding:0;margin:0 0 22px;min-width:0}
+fieldset:last-child{margin-bottom:0}
+legend,.lab{font-weight:600;padding:0;margin-bottom:8px;display:block}
+.row{display:flex;align-items:center;gap:14px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:32px}
+input[type=number],input[type=text],select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
+input[type=number]{width:82px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 16px}
+label.c{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+label.c input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{position:relative;cursor:pointer;text-align:center}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 8px;font-weight:600;line-height:1.2}
+.seg input:checked+span{background:var(--acc);color:var(--on)}
+.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:-4px}
+.sub{margin-top:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.two>*{min-width:0}
+.two select,.two input{width:100%}
+.mono{font-family:ui-monospace,Consolas,Menlo,monospace!important}
+.hint{font-size:.88rem;color:var(--mute);margin:8px 0 0}
+.err{color:var(--bad);font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:440px){.seg span{font-size:.9rem}#wynik{font-size:1.4rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Generator haseł</h1>
+
+<section class="card" aria-label="Wygenerowane hasło">
+  <div id="wynik" aria-live="polite"></div>
+  <div class="meter"><i id="pasek"></i></div>
+  <p class="info" id="info"></p>
+  <div class="btns">
+    <button class="main" id="kopiuj">Kopiuj</button>
+    <button id="nowe">Nowe hasło</button>
+  </div>
+</section>
+
+<form class="card" id="f" autocomplete="off">
+  <fieldset>
+    <label class="lab" for="len">Liczba znaków</label>
+    <div class="row">
+      <input type="range" id="lenR" min="4" max="64" aria-label="Liczba znaków, suwak">
+      <input type="number" id="len" min="4" max="128" inputmode="numeric">
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Rodzaj znaków</legend>
+    <div class="seg">
+      <label><input type="radio" name="tryb" value="losowe"><span>Losowe</span></label>
+      <label><input type="radio" name="tryb" value="latwe"><span>Łatwe do&nbsp;odczytania</span></label>
+      <label><input type="radio" name="tryb" value="slowa"><span>Znane słowa</span></label>
+    </div>
+    <p class="hint" id="opis"></p>
+    <div class="sub" id="jezykBox">
+      <label class="lab" for="jezyk">Język słów</label>
+      <select id="jezyk">
+        <option value="la">łacina</option><option value="pl">polski</option><option value="en">angielski</option>
+        <option value="de">niemiecki</option><option value="es">hiszpański</option><option value="it">włoski</option><option value="fr">francuski</option>
+      </select>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Użyj</legend>
+    <div class="checks">
+      <label class="c"><input type="checkbox" id="male">Małe litery (a–z)</label>
+      <label class="c"><input type="checkbox" id="duze">Duże litery (A–Z)</label>
+      <label class="c"><input type="checkbox" id="cyfry">Cyfry (0–9)</label>
+      <label class="c"><input type="checkbox" id="spec">Znaki specjalne</label>
+    </div>
+    <div class="sub" id="zestawBox">
+      <label class="lab" for="zestaw">Dozwolone znaki specjalne</label>
+      <input type="text" id="zestaw" class="mono" style="width:100%" maxlength="40" spellcheck="false" autocapitalize="off">
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <label class="c" style="font-weight:600"><input type="checkbox" id="sekcje">Podziel na sekcje</label>
+    <div id="sekcjeBox">
+      <div class="two">
+        <div><label class="lab" for="ile">Liczba sekcji</label><input type="number" id="ile" min="2" max="16" inputmode="numeric"></div>
+        <div><label class="lab" for="sep">Znak oddzielający</label>
+          <select id="sep" class="mono"><option>-</option><option>_</option><option>.</option><option>:</option><option>/</option><option>+</option><option>=</option><option>#</option><option>~</option></select></div>
+      </div>
+      <p class="hint" id="podzial"></p>
+    </div>
+  </fieldset>
+</form>
+<p class="info">Hasła powstają wyłącznie w tej przeglądarce. Strona nic nie wysyła i nie zapisuje haseł, pamięta tylko ustawienia.</p>
+</main>
+
+<script src="slowa.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), KEY="generator-hasel";
+const DEF={len:20,tryb:"losowe",jezyk:"la",male:true,duze:true,cyfry:true,spec:true,zestaw:"!@#$%^&*()-_=+[]{};:,.?",sekcje:false,ile:4,sep:"-"};
+const OPIS={
+ losowe:"Każdy znak losowany niezależnie. Najmocniejszy wariant przy tej samej długości.",
+ latwe:"Sylaby, które da się przeczytać i podyktować, bez mylących się znaków (0/O, 1/l/I).",
+ slowa:"Prawdziwe słowa bez znaków diakrytycznych, uzupełnione cyframi i znakami specjalnymi."};
+let S={...DEF}, haslo="";
+try{const z=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k in DEF)if(typeof z[k]===typeof DEF[k])S[k]=z[k]}catch(e){}
+
+/* ---------- losowość: tylko crypto, bez obciążenia modulo ---------- */
+function rnd(n){const b=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(b);while(b[0]>=lim);return b[0]%n}
+const pick=a=>a[rnd(a.length)];
+
+const cache={};
+function pule(j){ // słowa pogrupowane po długości
+  if(!cache[j]){const p={};for(const w of window.SLOWA[j].split(" "))(p[w.length]=p[w.length]||[]).push(w);cache[j]=p}
+  return cache[j];
+}
+function dlugosci(n,s){const b=Math.floor(n/s),r=n%s;return Array.from({length:s},(_,i)=>b+(i<r?1:0))}
+function specjalne(o){ // separator nie może trafić do środka sekcji
+  let z=[...new Set(o.zestaw)].filter(c=>/[!-\/:-@\[-`{-~]/.test(c));
+  if(o.sekcje)z=z.filter(c=>c!==o.sep);
+  return z;
+}
+
+function losowe(o,sp){
+  const kl=[];
+  if(o.male)kl.push([..."abcdefghijklmnopqrstuvwxyz"]);
+  if(o.duze)kl.push([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]);
+  if(o.cyfry)kl.push([..."0123456789"]);
+  if(o.spec)kl.push(sp);
+  const all=kl.flat();let t;
+  do t=Array.from({length:o.len},()=>pick(all));while(!kl.every(k=>t.some(c=>k.includes(c))));
+  // poprawka na warunek „co najmniej jeden z każdego rodzaju” (włączenia i wyłączenia)
+  let p=0;
+  for(let m=0;m<1<<kl.length;m++){let brak=0,zn=1;kl.forEach((k,i)=>{if(m>>i&1){brak+=k.length;zn=-zn}});p+=zn*((all.length-brak)/all.length)**o.len}
+  return{t,bity:o.len*Math.log2(all.length)+Math.log2(p)};
+}
+
+/* Sekcja = litery + dopisane na końcu cyfry i znaki specjalne */
+function zLiter(o,sp,dl){
+  const min=o.tryb==="slowa"?3:2, wolne=dl.map(d=>d-min), extra=dl.map(()=>[]);
+  let bity=0;
+  const dodaj=(ile,zb)=>{for(let i=0;i<ile;i++){
+    const m=dl.map((_,k)=>k).filter(k=>extra[k].length<wolne[k]);
+    if(!m.length)return;
+    extra[pick(m)].push(pick(zb));bity+=Math.log2(zb.length)}};
+  if(o.spec)dodaj(1,sp);
+  if(o.cyfry)dodaj(1,CY(o));
+  if(o.cyfry)dodaj(Math.max(1,Math.round(o.len/10)),CY(o));
+  if(o.spec)dodaj(Math.floor(o.len/20),sp);
+  const t=[];
+  dl.forEach((d,i)=>{
+    const r=o.tryb==="slowa"?slowa(o,d-extra[i].length):sylaby(o,d-extra[i].length);
+    bity+=r.bity;
+    const ex=extra[i].sort((a,b)=>/\d/.test(b)-/\d/.test(a)); // cyfry, potem znak
+    t.push(...r.s,...ex);
+  });
+  return{t,bity};
+}
+const CY=o=>[...(o.tryb==="latwe"?"23456789":"0123456789")];
+const wielkosc=(o,w)=>o.duze?(o.male?w[0].toUpperCase()+w.slice(1):w.toUpperCase()):w;
+function slowa(o,n){
+  const p=pule(o.jezyk);let s="",bity=0;
+  while(n>0){
+    let k;
+    if(n<=10)k=n;else{const m=[];for(let i=4;i<=9;i++)if(n-i>=3)m.push(i);k=pick(m)}
+    s+=wielkosc(o,pick(p[k]));bity+=Math.log2(p[k].length);n-=k;
+  }
+  return{s,bity};
+}
+function sylaby(o,n){
+  const V=[...(o.duze&&!o.male?"AEUY":"aeiouy")],C=[...(o.duze&&!o.male?"BCDFGHJKMNPRSTWZ":"bcdfghjkmnprstwz")];
+  let s="",bity=0;
+  for(let i=0;i<n;i++){const z=i%2?V:C;let c=pick(z);bity+=Math.log2(z.length);
+    if(i%6===0&&o.duze&&o.male)c=c.toUpperCase();s+=c}
+  return{s,bity};
+}
+
+function sprawdz(o){
+  const sp=specjalne(o);
+  if(!o.male&&!o.duze&&!o.cyfry&&!o.spec)return"Zaznacz co najmniej jeden rodzaj znaków.";
+  if(o.tryb!=="losowe"&&!o.male&&!o.duze)return"Ten rodzaj wymaga małych lub dużych liter.";
+  if(o.spec&&!sp.length)return"Podaj co najmniej jeden znak specjalny (inny niż separator).";
+  const s=o.sekcje?o.ile:1,ex=(o.cyfry?1:0)+(o.spec?1:0);
+  const min=o.tryb==="slowa"?3:o.tryb==="latwe"?2:1;
+  const need=Math.max(4,s*min+(o.tryb==="losowe"?0:ex));
+  if(o.len<need)return`Przy tych ustawieniach potrzeba co najmniej ${need} znaków.`;
+  return"";
+}
+function generuj(o){
+  const sp=specjalne(o),dl=dlugosci(o.len,o.sekcje?o.ile:1);
+  const r=o.tryb==="losowe"?losowe(o,sp):zLiter(o,sp,dl);
+  const cz=[];let i=0;for(const d of dl){cz.push(r.t.slice(i,i+d).join(""));i+=d}
+  return{sekcje:cz,haslo:cz.join(o.sekcje?o.sep:""),bity:r.bity};
+}
+
+/* ---------- interfejs ---------- */
+function znakow(n){const a=n%10,b=n%100;return n===1?"znak":a>1&&a<5&&(b<12||b>14)?"znaki":"znaków"}
+function span(kl,txt){const e=document.createElement("span");e.className=kl;e.textContent=txt;return e}
+function rysuj(){
+  const w=$("wynik"),b=sprawdz(S);w.replaceChildren();
+  $("kopiuj").disabled=$("nowe").disabled=!!b;$("kopiuj").textContent="Kopiuj";
+  if(b){haslo="";w.append(span("err",b));w.style.fontSize="1rem";$("pasek").style.width=0;$("info").textContent="";return}
+  w.style.fontSize="";
+  const r=generuj(S);haslo=r.haslo;
+  r.sekcje.forEach((x,i)=>{if(i)w.append(span("p",S.sep));for(const c of x)w.append(/[a-z]/i.test(c)?c:span(/\d/.test(c)?"d":"s",c))});
+  const e=Math.floor(r.bity),[o,k]=e<50?["słabe","bad"]:e<70?["średnie","mid"]:e<100?["mocne","good"]:["bardzo mocne","good"];
+  $("pasek").style.width=Math.min(100,e/1.28)+"%";$("pasek").style.background=`var(--${k})`;
+  const n=haslo.length;
+  $("info").replaceChildren(Object.assign(document.createElement("b"),{textContent:"Hasło "+o}),` · ok. ${e} bitów entropii · ${n} ${znakow(n)}`+(S.sekcje?" razem z separatorami":""));
+}
+function pokaz(){
+  for(const k of["male","duze","cyfry","spec","sekcje"])$(k).checked=S[k];
+  for(const k of["jezyk","zestaw","sep"])$(k).value=S[k];
+  if(document.activeElement!==$("len"))$("len").value=S.len;
+  if(document.activeElement!==$("ile"))$("ile").value=S.ile;
+  $("lenR").value=S.len;
+  document.querySelector(`[name=tryb][value=${S.tryb}]`).checked=true;
+  $("opis").textContent=OPIS[S.tryb];
+  $("jezykBox").hidden=S.tryb!=="slowa";$("zestawBox").hidden=!S.spec;$("sekcjeBox").hidden=!S.sekcje;
+  if(S.sekcje)$("podzial").textContent=`Podział ${S.len} znaków: ${dlugosci(S.len,S.ile).join(" + ")}. Separatory są doliczane osobno.`;
+}
+function zmiana(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pokaz();rysuj()}
+const gran=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a));
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("f").addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="lenR")S.len=+t.value;
+  else if(t.id==="len"||t.id==="ile"){if(t.value==="")return;S[t.id]=gran(t.value,+t.min,+t.max)}
+  else if(t.name==="tryb")S.tryb=t.value;
+  else S[t.id]=t.type==="checkbox"?t.checked:t.value;
+  zmiana();
+});
+for(const k of["len","ile"])$(k).addEventListener("blur",()=>setTimeout(pokaz));
+$("nowe").onclick=rysuj;
+$("kopiuj").onclick=async()=>{
+  let ok=true;
+  try{await navigator.clipboard.writeText(haslo)}catch(e){getSelection().selectAllChildren($("wynik"));ok=document.execCommand("copy")}
+  $("kopiuj").textContent=ok?"Skopiowano":"Zaznaczone, użyj Ctrl+C";
+  setTimeout(()=>{$("kopiuj").textContent="Kopiuj"},1800);
+};
+// wartości z pamięci mogą być uszkodzone
+S.len=gran(S.len,4,128);S.ile=gran(S.ile,2,16);
+if(!OPIS[S.tryb])S.tryb=DEF.tryb;if(!window.SLOWA[S.jezyk])S.jezyk=DEF.jezyk;if(![...$("sep").options].some(x=>x.value===S.sep))S.sep=DEF.sep;
+pokaz();rysuj();
+</script>
+</body>
+</html>
