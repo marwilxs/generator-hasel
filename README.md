@@ -17,7 +17,7 @@ Strona działająca w całości w przeglądarce: hasła losuje `crypto.getRandom
 
 ## Uruchomienie
 
-Otwórz `index.html`. Plik `slowa.js` musi leżeć w tym samym folderze.
+Otwórz `index.html`. Pliki `slowa.js` i `qr.js` muszą leżeć w tym samym folderze.
 
 ## Źródła słów
 
@@ -27,3 +27,7 @@ Otwórz `index.html`. Plik `slowa.js` musi leżeć w tym samym folderze.
 ## Czcionka
 
 Hasło wyświetla wbudowany [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL OFL 1.1, `CZCIONKA-LICENCJA.txt`), w którym I, l, 1 oraz O, 0 wyraźnie się różnią.
+
+## Kod QR
+
+Kod tworzy w przeglądarce biblioteka [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (Kazuhiko Arase, licencja MIT), plik `qr.js`.
