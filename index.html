@@ -161,16 +161,16 @@ label.c input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin:0}
 "use strict";
 const $=id=>document.getElementById(id), KEY="generator-hasel";
 const DEF={len:20,tryb:"losowe",jezyk:"la",male:true,duze:true,cyfry:true,spec:true,zestaw:"!@#$%^&*()-_=+[]{};:,.?",sekcje:false,ile:4,sep:"-"};
-const CEL={ // gotowe ustawienia; język, separator i zestaw znaków specjalnych zostają wybrane przez użytkownika
- wklej:{tryb:"losowe",len:20,male:true,duze:true,cyfry:true,spec:true,sekcje:false},
- przepisz:{tryb:"latwe",len:24,male:true,duze:true,cyfry:true,spec:false,sekcje:true,ile:4},
- pamiec:{tryb:"slowa",len:47,male:true,duze:true,cyfry:true,spec:false,sekcje:true,ile:4}};
+const CEL={ // gotowe ustawienia, długość dobiera minDlugosc(); język, separator i zestaw znaków specjalnych zostają wybrane przez użytkownika
+ wklej:{tryb:"losowe",male:true,duze:true,cyfry:true,spec:true,sekcje:false},
+ przepisz:{tryb:"latwe",male:true,duze:true,cyfry:true,spec:false,sekcje:true,ile:4},
+ pamiec:{tryb:"slowa",male:true,duze:true,cyfry:true,spec:false,sekcje:true,ile:4}};
 const OPIS={
  losowe:"Każdy znak losowany niezależnie. Najmocniejszy wariant przy tej samej długości.",
  latwe:"Sylaby, które da się przeczytać i podyktować, bez mylących się znaków (0/O, 1/l/I).",
  slowa:"Prawdziwe słowa bez znaków diakrytycznych, uzupełnione cyframi i znakami specjalnymi."};
-let S={...DEF}, haslo="";
-try{const z=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k in DEF)if(typeof z[k]===typeof DEF[k])S[k]=z[k]}catch(e){}
+let S={...DEF}, haslo="", nowy=true;
+try{const z=JSON.parse(localStorage.getItem(KEY)||"{}");nowy=!("len" in z);for(const k in DEF)if(typeof z[k]===typeof DEF[k])S[k]=z[k]}catch(e){}
 
 /* ---------- losowość: tylko crypto, bez obciążenia modulo ---------- */
 function rnd(n){const b=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(b);while(b[0]>=lim);return b[0]%n}
@@ -231,7 +231,7 @@ const wielkosc=(o,w)=>o.duze?(o.male?w[0].toUpperCase()+w.slice(1):w.toUpperCase
 function slowa(o,n){
   const p=pule(o.jezyk);let s="",bity=0;
   // do 8 liter jedno słowo, dłuższe odcinki dzielone na słowa po ok. 6 liter
-  for(const k of dlugosci(n,n<=8?1:Math.round(n/6))){s+=wielkosc(o,pick(p[k]));bity+=Math.log2(p[k].length)}
+  for(const k of dlugosci(n,n<=8?1:Math.ceil(n/6.5))){s+=wielkosc(o,pick(p[k]));bity+=Math.log2(p[k].length)}
   return{s,bity};
 }
 function sylaby(o,n){
@@ -262,9 +262,17 @@ function generuj(o){
 
 /* ---------- czas łamania: 16 × RTX 5090, hashcat ---------- */
 const PRED={szybki:16*340.1e9, wolny:16*9.9e3}; // NTLM 340,1 GH/s; bcrypt cost 10 ok. 9,9 kH/s na kartę
+const ROK=31557600, MIN_LAT=100;
+const lata=(bity,pred)=>2**(bity-1)/pred/ROK;
+function minDlugosc(o){ // najkrótsze hasło, którego złamanie (NTLM) trwa średnio ponad MIN_LAT lat
+  for(let len=4;len<=128;len++){const x={...o,len};if(!sprawdz(x)&&lata(generuj(x).bity,PRED.szybki)>MIN_LAT)return len}
+  return 128;
+}
+function aktywnyCel(){return Object.keys(CEL).find(c=>Object.entries(CEL[c]).every(([k,v])=>S[k]===v)&&S.len===minDlugosc(S))}
+function ustawCel(c){Object.assign(S,CEL[c]);S.len=minDlugosc(S)}
 function odmiana(n,a,b,c){const d=n%10,s=n%100;return n===1?a:d>1&&d<5&&(s<12||s>14)?b:c}
 function czas(bity,pred){ // średnio trafia się po przejrzeniu połowy możliwości
-  const s=2**(bity-1)/pred,R=31557600;
+  const s=2**(bity-1)/pred,R=ROK;
   if(s<1)return"poniżej sekundy";
   for(const[lim,j,a,b,c]of[[60,1,"sekunda","sekundy","sekund"],[3600,60,"minuta","minuty","minut"],[86400,3600,"godzina","godziny","godzin"],[R,86400,"dzień","dni","dni"]])
     if(s<lim){const n=Math.floor(s/j);return`ok. ${n} ${odmiana(n,a,b,c)}`}
@@ -297,7 +305,7 @@ function pokaz(){
   if(document.activeElement!==$("ile"))$("ile").value=S.ile;
   $("lenR").value=S.len;
   document.querySelector(`[name=tryb][value=${S.tryb}]`).checked=true;
-  for(const b of $("cel").children)b.setAttribute("aria-pressed",Object.entries(CEL[b.dataset.cel]).every(([k,v])=>S[k]===v));
+  const cel=aktywnyCel();for(const b of $("cel").children)b.setAttribute("aria-pressed",b.dataset.cel===cel);
   $("opis").textContent=OPIS[S.tryb];
   $("jezykBox").hidden=S.tryb!=="slowa";$("zestawBox").hidden=!S.spec;$("sekcjeBox").hidden=!S.sekcje;
   if(S.sekcje)$("podzial").textContent=`Podział ${S.len} znaków: ${dlugosci(S.len,S.ile).join(" + ")}. Separatory są doliczane osobno.`;
@@ -306,16 +314,17 @@ function zmiana(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}poka
 const gran=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a));
 $("f").addEventListener("submit",e=>e.preventDefault());
 $("f").addEventListener("input",e=>{
-  const t=e.target;
+  const t=e.target,cel=["jezyk","zestaw","sep"].includes(t.id)&&aktywnyCel(); // te opcje zmieniają siłę, więc cel dobiera długość na nowo
   if(t.id==="lenR")S.len=+t.value;
   else if(t.id==="len"||t.id==="ile"){if(t.value==="")return;S[t.id]=gran(t.value,+t.min,+t.max)}
   else if(t.name==="tryb")S.tryb=t.value;
   else S[t.id]=t.type==="checkbox"?t.checked:t.value;
+  if(cel&&!sprawdz({...S,len:128}))ustawCel(cel);
   zmiana();
 });
 for(const k of["len","ile"])$(k).addEventListener("blur",()=>setTimeout(pokaz));
 $("nowe").onclick=rysuj;
-$("cel").onclick=e=>{const b=e.target.closest("button");if(b){Object.assign(S,CEL[b.dataset.cel]);zmiana()}};
+$("cel").onclick=e=>{const b=e.target.closest("button");if(b){ustawCel(b.dataset.cel);zmiana()}};
 $("kopiuj").onclick=async()=>{
   let ok=true;
   try{await navigator.clipboard.writeText(haslo)}catch(e){getSelection().selectAllChildren($("wynik"));ok=document.execCommand("copy")}
@@ -325,6 +334,7 @@ $("kopiuj").onclick=async()=>{
 // wartości z pamięci mogą być uszkodzone
 S.len=gran(S.len,4,128);S.ile=gran(S.ile,2,16);
 if(!OPIS[S.tryb])S.tryb=DEF.tryb;if(!window.SLOWA[S.jezyk])S.jezyk=DEF.jezyk;if(![...$("sep").options].some(x=>x.value===S.sep))S.sep=DEF.sep;
+if(nowy)ustawCel("wklej");
 pokaz();rysuj();
 </script>
 </body>
