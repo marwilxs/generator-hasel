@@ -25,6 +25,10 @@ h1{font-size:1.35rem;margin:0 0 16px}
 .meter i{display:block;height:100%;width:0;transition:width .2s}
 .info{font-size:.9rem;color:var(--mute);margin:0}
 .info b{color:var(--ink)}
+#czasBox{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.czas{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0;align-items:baseline}
+.czas dd{margin:0;font-weight:700;text-align:right;max-width:210px}
+.czas small{display:block;color:var(--mute);font-size:.85rem}
 .btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 button{font:inherit;font-weight:600;min-height:46px;padding:0 20px;border-radius:9px;border:1px solid var(--acc);cursor:pointer;flex:1 1 150px;background:transparent;color:var(--acc)}
 button.main{background:var(--acc);color:var(--on)}
@@ -67,6 +71,14 @@ label.c input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin:0}
   <div id="wynik" aria-live="polite"></div>
   <div class="meter"><i id="pasek"></i></div>
   <p class="info" id="info"></p>
+  <div id="czasBox">
+    <p class="lab">Średni czas złamania</p>
+    <dl class="czas">
+      <dt>Hash NTLM lub podobnie szybki<small>hasła Windows/AD, stare bazy z MD5</small></dt><dd id="czasS"></dd>
+      <dt>Hash bcrypt<small>dobrze zabezpieczone serwisy</small></dt><dd id="czasW"></dd>
+    </dl>
+    <p class="hint">Atakujący ma wykradziony hash, 16 kart RTX 5090 i zna sposób tworzenia hasła.</p>
+  </div>
   <div class="btns">
     <button class="main" id="kopiuj">Kopiuj</button>
     <button id="nowe">Nowe hasło</button>
@@ -228,18 +240,33 @@ function generuj(o){
   return{sekcje:cz,haslo:cz.join(o.sekcje?o.sep:""),bity:r.bity};
 }
 
+/* ---------- czas łamania: 16 × RTX 5090, hashcat ---------- */
+const PRED={szybki:16*340.1e9, wolny:16*9.9e3}; // NTLM 340,1 GH/s; bcrypt cost 10 ok. 9,9 kH/s na kartę
+function odmiana(n,a,b,c){const d=n%10,s=n%100;return n===1?a:d>1&&d<5&&(s<12||s>14)?b:c}
+function czas(bity,pred){ // średnio trafia się po przejrzeniu połowy możliwości
+  const s=2**(bity-1)/pred,R=31557600;
+  if(s<1)return"poniżej sekundy";
+  for(const[lim,j,a,b,c]of[[60,1,"sekunda","sekundy","sekund"],[3600,60,"minuta","minuty","minut"],[86400,3600,"godzina","godziny","godzin"],[R,86400,"dzień","dni","dni"]])
+    if(s<lim){const n=Math.floor(s/j);return`ok. ${n} ${odmiana(n,a,b,c)}`}
+  const l=s/R;
+  if(l>1.38e10)return"dłużej niż istnieje wszechświat";
+  for(const[j,t]of[[1e9,"mld lat"],[1e6,"mln lat"],[1e3,"tys. lat"]])if(l>=j)return`ok. ${Math.floor(l/j)} ${t}`;
+  const n=Math.floor(l);return`ok. ${n} ${odmiana(n,"rok","lata","lat")}`;
+}
+
 /* ---------- interfejs ---------- */
 function znakow(n){const a=n%10,b=n%100;return n===1?"znak":a>1&&a<5&&(b<12||b>14)?"znaki":"znaków"}
 function span(kl,txt){const e=document.createElement("span");e.className=kl;e.textContent=txt;return e}
 function rysuj(){
   const w=$("wynik"),b=sprawdz(S);w.replaceChildren();
   $("kopiuj").disabled=$("nowe").disabled=!!b;$("kopiuj").textContent="Kopiuj";
-  if(b){haslo="";w.append(span("err",b));w.style.fontSize="1rem";$("pasek").style.width=0;$("info").textContent="";return}
+  if(b){haslo="";w.append(span("err",b));w.style.fontSize="1rem";$("pasek").style.width=0;$("info").textContent="";$("czasBox").hidden=true;return}
   w.style.fontSize="";
   const r=generuj(S);haslo=r.haslo;
   r.sekcje.forEach((x,i)=>{if(i)w.append(span("p",S.sep));for(const c of x)w.append(/[a-z]/i.test(c)?c:span(/\d/.test(c)?"d":"s",c))});
   const e=Math.floor(r.bity),[o,k]=e<50?["słabe","bad"]:e<70?["średnie","mid"]:e<100?["mocne","good"]:["bardzo mocne","good"];
   $("pasek").style.width=Math.min(100,e/1.28)+"%";$("pasek").style.background=`var(--${k})`;
+  $("czasBox").hidden=false;$("czasS").textContent=czas(r.bity,PRED.szybki);$("czasW").textContent=czas(r.bity,PRED.wolny);
   const n=haslo.length;
   $("info").replaceChildren(Object.assign(document.createElement("b"),{textContent:"Hasło "+o}),` · ok. ${e} bitów entropii · ${n} ${znakow(n)}`+(S.sekcje?" razem z separatorami":""));
 }

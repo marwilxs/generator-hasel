@@ -10,6 +10,10 @@ Strona działająca w całości w przeglądarce: hasła losuje `crypto.getRandom
 - języki słów: łacina, polski, angielski, niemiecki, hiszpański, włoski, francuski
 - szacunek siły w bitach entropii, liczony z faktycznej wielkości puli (nie z wyglądu hasła)
 
+## Czas złamania
+
+Średni czas (połowa możliwości) ataku offline na 16 kartach RTX 5090: NTLM 340,1 GH/s na kartę ([pomiar Specops](https://specopssoft.com/blog/gpu-password-cracking-nvidia-amd/)), bcrypt cost 10 ok. 9,9 kH/s na kartę ([forum hashcat](https://hashcat.net/forum/printthread.php?tid=12524)). Prędkości są w stałej `PRED` w `index.html`.
+
 ## Uruchomienie
 
 Otwórz `index.html`. Plik `slowa.js` musi leżeć w tym samym folderze.
