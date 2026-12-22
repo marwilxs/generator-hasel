@@ -88,12 +88,12 @@ label.c input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin:0}
   <div class="meter"><i id="pasek"></i></div>
   <p class="info" id="info"></p>
   <div id="czasBox">
-    <p class="lab">Średni czas złamania</p>
+    <p class="lab">Ile potrwa złamanie hasła</p>
     <dl class="czas">
-      <dt>Hash NTLM lub podobnie szybki<small>hasła Windows/AD, stare bazy z MD5</small></dt><dd id="czasS"></dd>
-      <dt>Hash bcrypt<small>dobrze zabezpieczone serwisy</small></dt><dd id="czasW"></dd>
+      <dt>Windows i starsze systemy<small>słabiej chronią hasła (NTLM, MD5)</small></dt><dd id="czasS"></dd>
+      <dt>Nowoczesne serwisy<small>dobrze chronią hasła (bcrypt)</small></dt><dd id="czasW"></dd>
     </dl>
-    <p class="hint">Atakujący ma wykradziony hash, 16 kart RTX 5090 i zna sposób tworzenia hasła.</p>
+    <p class="hint">Średni czas, gdy ktoś wykradnie z systemu zaszyfrowane hasła i odgaduje je na 16 najszybszych kartach graficznych (RTX 5090). Nie wiesz, który wiersz Cię dotyczy? Przyjmij pierwszy.</p>
   </div>
   <div class="btns">
     <button class="main" id="kopiuj">Kopiuj</button>
