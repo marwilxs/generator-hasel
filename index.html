@@ -21,6 +21,7 @@
  --bg:#0e181c;--card:#17252a;--ink:#e5eef0;--mute:#9db0b6;--line:#33474e;--acc:#6cc3d8;--on:#08222a;--soft:#223740;
  --dig:#ffae70;--spec:#f09be0;--sep:#8399a0;--bad:#ff8a80;--mid:#f0bd59;--good:#6fd3a0}}
 *{box-sizing:border-box}
+:not(input){touch-action:manipulation} /* szybkie stukanie nie powiększa strony; szczypanie dwoma palcami działa */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
 main{max-width:680px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px 48px}
 h1{font-size:1.35rem;margin:0 0 16px}
@@ -165,7 +166,7 @@ dialog button{width:100%;margin-top:16px}
   <p class="hint">Po zeskanowaniu skopiuj tekst. Nie wybieraj wyszukiwania w internecie, bo hasło trafi do wyszukiwarki.</p>
   <button class="main" id="qrZamknij">Zamknij</button>
 </dialog>
-<p class="info">Hasła powstają wyłącznie w tej przeglądarce. Strona nic nie wysyła i nie zapisuje haseł, pamięta tylko ustawienia. Wersja 1.1</p>
+<p class="info">Hasła powstają wyłącznie w tej przeglądarce. Strona nic nie wysyła i nie zapisuje haseł, pamięta tylko ustawienia. Wersja 1.2</p>
 </main>
 
 <script src="slowa.js"></script>
@@ -337,6 +338,7 @@ $("f").addEventListener("input",e=>{
 });
 for(const k of["len","ile"])$(k).addEventListener("blur",()=>setTimeout(pokaz));
 $("nowe").onclick=rysuj;
+document.addEventListener("dblclick",e=>{if(e.target.closest("button"))e.preventDefault()}); // dodatkowe zabezpieczenie dla iOS
 function svgQR(txt){ // zawsze czarny na białym, z marginesem 4 modułów, żeby aparat czytał też w ciemnym motywie
   const q=qrcode(0,"M");q.addData(txt,"Byte");q.make();
   const n=q.getModuleCount(),NS="http://www.w3.org/2000/svg",el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};

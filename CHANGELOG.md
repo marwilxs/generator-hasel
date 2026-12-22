@@ -2,6 +2,10 @@
 
 Każda wersja jest zapisana w osobnej gałęzi (`wersja-1.0`, `wersja-1.1` itd.), do której można wrócić. Strona publikuje się z gałęzi `main`.
 
+## 1.2 (2026-12-22)
+
+- szybkie, wielokrotne stukanie w przyciski na telefonie nie powiększa już strony
+
 ## 1.1 (2026-12-22)
 
 - przycisk QR: pokazuje kod QR z wygenerowanym hasłem
